@@ -1,0 +1,193 @@
+// ClientBrief - GitHub 기반 주간 개발 리포트 자동 생성 SaaS
+// Prisma Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ownedOrganizations Organization[]
+  memberships        OrganizationMember[]
+  reports            Report[]
+
+  @@map("users")
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  ownerId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner              User                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members            OrganizationMember[]
+  githubInstallations GitHubInstallation[]
+  repositories       Repository[]
+  githubEvents       GitHubEvent[]
+  reports            Report[]
+  emailRecipients    EmailRecipient[]
+
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  role           String   @default("member") // owner, admin, member
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@map("organization_members")
+}
+
+model GitHubInstallation {
+  id                   String   @id @default(cuid())
+  organizationId       String
+  githubAccountId      String?
+  githubAccountName    String?
+  installationId       String?
+  accessTokenEncrypted String?
+  tokenExpiresAt       DateTime?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("github_installations")
+}
+
+model Repository {
+  id           String   @id @default(cuid())
+  organizationId String
+  githubRepoId String
+  name         String
+  fullName     String
+  owner        String
+  url          String
+  isSelected   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  githubEvents GitHubEvent[]
+  reports      Report[]
+
+  @@unique([organizationId, githubRepoId])
+  @@map("repositories")
+}
+
+model GitHubEvent {
+  id                String   @id @default(cuid())
+  organizationId    String
+  repositoryId      String
+  externalId        String
+  type              String   // pull_request, issue, review, comment
+  title             String?
+  body              String?  @db.Text
+  url               String?
+  author            String?
+  state             String?
+  labelsJson        String?  @db.Text
+  assigneesJson     String?  @db.Text
+  reviewersJson     String?  @db.Text
+  milestoneJson     String?  @db.Text
+  rawJson           String?  @db.Text
+  parentExternalId  String?  // PR/Issue에 속한 review/comment의 경우 부모 참조
+  createdAtExternal DateTime?
+  updatedAtExternal DateTime?
+  mergedAt          DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  repository    Repository     @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  reportSources ReportSource[]
+
+  @@unique([organizationId, repositoryId, externalId])
+  @@map("github_events")
+}
+
+model Report {
+  id               String    @id @default(cuid())
+  organizationId   String
+  repositoryId     String?
+  title            String
+  periodStart      DateTime
+  periodEnd        DateTime
+  status           String    @default("draft") // draft, approved, sent, failed
+  contentMarkdown  String?   @db.Text
+  contentHtml      String?   @db.Text
+  aiSummaryJson    String?   @db.Text
+  createdByUserId  String
+  approvedAt       DateTime?
+  sentAt           DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  repository      Repository?      @relation(fields: [repositoryId], references: [id], onDelete: SetNull)
+  createdBy       User             @relation(fields: [createdByUserId], references: [id])
+  reportSources   ReportSource[]
+  emailDeliveries EmailDelivery[]
+
+  @@map("reports")
+}
+
+model ReportSource {
+  id            String @id @default(cuid())
+  reportId      String
+  githubEventId String
+  sourceType    String // pull_request, issue, review, comment
+  sourceUrl     String?
+  label         String?
+
+  report      Report      @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  githubEvent GitHubEvent @relation(fields: [githubEventId], references: [id], onDelete: Cascade)
+
+  @@map("report_sources")
+}
+
+model EmailRecipient {
+  id             String   @id @default(cuid())
+  organizationId String
+  email          String
+  name           String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, email])
+  @@map("email_recipients")
+}
+
+model EmailDelivery {
+  id                String    @id @default(cuid())
+  reportId          String
+  recipientEmail    String
+  status            String    @default("pending") // pending, sent, failed
+  providerMessageId String?
+  errorMessage      String?   @db.Text
+  sentAt            DateTime?
+  createdAt         DateTime  @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@map("email_deliveries")
+}

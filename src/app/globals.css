@@ -1,0 +1,120 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+@layer base {
+  * {
+    @apply border-gray-200;
+  }
+  body {
+    @apply bg-gray-50 text-gray-900 antialiased;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+}
+
+@layer components {
+  .page-container {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8;
+  }
+
+  .glass-card {
+    @apply bg-white/80 backdrop-blur-sm border border-gray-200/60 rounded-xl shadow-sm;
+  }
+
+  .gradient-text {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600;
+  }
+
+  .sidebar-link {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-all duration-200;
+  }
+
+  .sidebar-link-active {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-blue-700 bg-blue-50 transition-all duration-200;
+  }
+
+  /* Report markdown styles */
+  .report-content h1 {
+    @apply text-2xl font-bold text-gray-900 mb-4 pb-2 border-b border-gray-200;
+  }
+  .report-content h2 {
+    @apply text-lg font-semibold text-gray-800 mt-6 mb-3;
+  }
+  .report-content h3 {
+    @apply text-base font-semibold text-gray-700 mt-4 mb-2;
+  }
+  .report-content p {
+    @apply text-gray-700 leading-relaxed mb-3;
+  }
+  .report-content ul {
+    @apply list-disc list-inside space-y-1.5 mb-4 text-gray-700;
+  }
+  .report-content ol {
+    @apply list-decimal list-inside space-y-1.5 mb-4 text-gray-700;
+  }
+  .report-content li {
+    @apply leading-relaxed;
+  }
+  .report-content a {
+    @apply text-blue-600 hover:text-blue-800 underline underline-offset-2;
+  }
+  .report-content blockquote {
+    @apply border-l-4 border-blue-200 pl-4 py-1 my-3 text-gray-600 italic;
+  }
+  .report-content code {
+    @apply bg-gray-100 px-1.5 py-0.5 rounded text-sm font-mono text-gray-800;
+  }
+  .report-content hr {
+    @apply my-6 border-gray-200;
+  }
+  .report-content strong {
+    @apply font-semibold text-gray-900;
+  }
+}
+
+@layer utilities {
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease-in-out;
+  }
+
+  .animate-slide-up {
+    animation: slideUp 0.3s ease-out;
+  }
+
+  .animate-pulse-subtle {
+    animation: pulseSubtle 2s ease-in-out infinite;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulseSubtle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.8; }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
