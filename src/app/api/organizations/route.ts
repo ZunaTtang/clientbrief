@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAuth } from "@/lib/auth";
+import { requireAuth, requireOrganization } from "@/lib/auth";
 import { handleApiError } from "@/lib/api";
 import { z } from "zod";
 
 const orgSchema = z.object({
   name: z.string().min(1, "조직 이름을 입력해주세요.").max(100),
+});
+
+const orgPatchSchema = z.object({
+  reportVisibility: z.enum(["all", "public", "private"]).optional(),
 });
 
 // 조직 생성
@@ -67,5 +71,24 @@ export async function GET() {
     return NextResponse.json({ organization });
   } catch (error) {
     return handleApiError(error, "조직 정보를 불러오는 중 오류가 발생했습니다.");
+  }
+}
+
+// 조직 설정 변경
+export async function PATCH(request: NextRequest) {
+  try {
+    const { organization } = await requireOrganization();
+    const body = await request.json();
+    const parsed = orgPatchSchema.parse(body);
+
+    const updated = await prisma.organization.update({
+      where: { id: organization.id },
+      data: {
+        ...(parsed.reportVisibility !== undefined ? { reportVisibility: parsed.reportVisibility } : {}),
+      },
+    });
+    return NextResponse.json({ success: true, organization: updated });
+  } catch (error) {
+    return handleApiError(error, "조직 설정을 변경하는 중 오류가 발생했습니다.");
   }
 }

@@ -15,7 +15,7 @@ import { z } from "zod";
 
 const syncSchema = z.object({
   repositoryId: z.string().min(1, "레포지토리 ID가 필요합니다."),
-  days: z.number().int().min(1).max(90).optional(),
+  days: z.number().int().min(1, "기간은 1일 이상이어야 합니다.").max(365, "기간은 최대 365일입니다.").optional(),
 });
 
 interface EventData {
@@ -179,9 +179,8 @@ async function upsertEvent(organizationId: string, repositoryId: string, data: E
 
   return prisma.gitHubEvent.upsert({
     where: {
-      organizationId_repositoryId_externalId: {
+      organizationId_externalId: {
         organizationId,
-        repositoryId,
         externalId: data.externalId,
       },
     },
