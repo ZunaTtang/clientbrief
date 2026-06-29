@@ -7,8 +7,11 @@ export function handleApiError(error: unknown, fallbackMessage: string) {
     return NextResponse.json({ error: error.message }, { status: error.status });
   }
   if (error instanceof ZodError) {
+    const first = error.issues[0];
+    console.warn("Validation failed:", error.issues);
+    const path = first?.path?.length ? `[${first.path.join(".")}] ` : "";
     return NextResponse.json(
-      { error: error.issues[0]?.message ?? "잘못된 요청입니다." },
+      { error: `${path}${first?.message ?? "잘못된 요청입니다."}` },
       { status: 400 }
     );
   }

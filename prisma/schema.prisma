@@ -26,11 +26,12 @@ model User {
 }
 
 model Organization {
-  id        String   @id @default(cuid())
-  name      String
-  ownerId   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id               String   @id @default(cuid())
+  name             String
+  ownerId          String
+  reportVisibility String   @default("all") // all, public, private
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   owner              User                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   members            OrganizationMember[]
@@ -96,7 +97,10 @@ model Repository {
 model GitHubEvent {
   id                String   @id @default(cuid())
   organizationId    String
-  repositoryId      String
+  repositoryId      String?  // user-scoped 이벤트는 우리 Repository 테이블에 없을 수 있음
+  repoFullName      String?  // 외부 repo 식별용 ("owner/name")
+  githubUsername    String?  // user-scoped 활동의 주체 (search API의 author/commenter/reviewer)
+  userRole          String?  // author, commenter, reviewer, assignee
   externalId        String
   type              String   // pull_request, issue, review, comment
   title             String?
@@ -109,7 +113,7 @@ model GitHubEvent {
   reviewersJson     String?  @db.Text
   milestoneJson     String?  @db.Text
   rawJson           String?  @db.Text
-  parentExternalId  String?  // PR/Issue에 속한 review/comment의 경우 부모 참조
+  parentExternalId  String?
   createdAtExternal DateTime?
   updatedAtExternal DateTime?
   mergedAt          DateTime?
@@ -117,10 +121,12 @@ model GitHubEvent {
   updatedAt         DateTime @updatedAt
 
   organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  repository    Repository     @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  repository    Repository?    @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
   reportSources ReportSource[]
 
-  @@unique([organizationId, repositoryId, externalId])
+  @@unique([organizationId, externalId])
+  @@index([organizationId, githubUsername, updatedAtExternal])
+  @@index([organizationId, repositoryId, updatedAtExternal])
   @@map("github_events")
 }
 
@@ -128,6 +134,9 @@ model Report {
   id               String    @id @default(cuid())
   organizationId   String
   repositoryId     String?
+  scope            String    @default("repository") // repository, user
+  githubUsername   String?   // scope=user 일 때 활동 주체
+  collectTypesJson String?   @db.Text // user scope에서 어떤 카테고리 수집했는지 (author_pr 등)
   title            String
   periodStart      DateTime
   periodEnd        DateTime
@@ -147,6 +156,7 @@ model Report {
   reportSources   ReportSource[]
   emailDeliveries EmailDelivery[]
 
+  @@index([organizationId, status])
   @@map("reports")
 }
 

@@ -180,6 +180,53 @@ npm run dev
 
 ---
 
+## 🛡 로컬 보안 옵션 (선택)
+
+기본 설정은 빠른 개발을 위해 모든 네트워크 인터페이스에 바인딩하지만, 카페·공유 와이파이 등 공유 네트워크에서는 다음 옵션으로 로컬 PC 외부 접근을 차단할 수 있습니다.
+
+### A. 서버를 loopback에만 바인딩
+
+```bash
+# 기본 (모든 인터페이스 0.0.0.0)
+npm run dev
+
+# loopback 전용 (LAN 노출 X)
+npm run dev:safe
+```
+
+`dev:safe`는 `next dev -H 127.0.0.1` 와 동일합니다. 같은 와이파이의 다른 기기에서 접근이 차단됩니다.
+
+### Docker Postgres도 loopback에만 노출하기
+
+기존 컨테이너를 재생성해주세요.
+
+```bash
+docker stop clientbrief-pg && docker rm clientbrief-pg
+docker run -d --name clientbrief-pg \
+  -e POSTGRES_PASSWORD=clientbrief \
+  -e POSTGRES_USER=clientbrief \
+  -e POSTGRES_DB=clientbrief \
+  -p 127.0.0.1:5432:5432 \
+  postgres:16
+```
+
+`-p 127.0.0.1:5432:5432` 가 핵심입니다. LAN 노출이 차단됩니다.
+
+### B. GitHub repo를 private으로 (선택)
+
+이 프로젝트의 GitHub repo가 public이면 코드(스키마, 시크릿 관리 방식 등)가 인터넷에 공개됩니다. `.env`는 `.gitignore`로 안전하지만, 코드 공개가 부담스럽다면:
+
+1. GitHub repo 페이지 → **Settings**
+2. 맨 아래 **Danger Zone** → **Change visibility** → **Make private**
+
+### .env 보호 체크리스트
+
+- `.env`가 `.gitignore`에 포함되어 있는지 (이 프로젝트는 OK)
+- OneDrive·Dropbox·iCloud 동기화 폴더가 `.env`를 가져가지 않도록
+- 운영 환경에서는 `ENCRYPTION_KEY`를 별도 시크릿 매니저(예: Vercel, Doppler, AWS Secrets Manager)에서 주입
+
+---
+
 ## 🔒 보안 구현 메모
 
 - **GitHub access token**은 `lib/encryption.ts` (AES-256-GCM)로 암호화 후 DB 저장

@@ -22,13 +22,25 @@ export function formatDateRange(start: Date | string, end: Date | string): strin
   return `${fmt(s)} ~ ${fmt(e)}`;
 }
 
-export function getDefaultPeriod(): { start: Date; end: Date } {
+export function getDefaultPeriod(days = 7): { start: Date; end: Date } {
   const end = new Date();
   const start = new Date();
-  start.setDate(start.getDate() - 7);
+  start.setDate(start.getDate() - days);
   start.setHours(0, 0, 0, 0);
   end.setHours(23, 59, 59, 999);
   return { start, end };
+}
+
+export function toDateInputValue(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function daysBetween(start: Date, end: Date): number {
+  const ms = end.getTime() - start.getTime();
+  return Math.max(1, Math.ceil(ms / (1000 * 60 * 60 * 24)));
 }
 
 export function statusLabel(status: string): string {
